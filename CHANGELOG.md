@@ -2,6 +2,21 @@
 
 All notable changes to `filament-saved-views` are documented in this file. Each section is written automatically from the GitHub release notes when a release is published — do not edit it by hand.
 
+## v1.8.4 - 2026-12-10
+
+<!-- Release notes generated using configuration in .github/release.yml at 1.x -->
+### What's Changed
+
+#### Dependencies
+
+* chore(deps): bump trufflesecurity/trufflehog from 3.99.8 to 3.99.9 in the github-actions group by @dependabot[bot] in https://github.com/happenv-com/filament-saved-views/pull/23
+
+#### Other
+
+* fix: hasSavableTableState() compares page size and columns with how the list opened by @webard in https://github.com/happenv-com/filament-saved-views/pull/25
+
+**Full Changelog**: https://github.com/happenv-com/filament-saved-views/compare/v1.8.3...v1.8.4
+
 ## v1.8.3 - 2026-11-11
 
 <!-- Release notes generated using configuration in .github/release.yml at 1.x -->
