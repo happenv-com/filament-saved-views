@@ -9,6 +9,7 @@ use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Facades\FilamentView;
 use Happenv\FilamentSavedViews\Models\SavedView;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use RuntimeException;
@@ -46,6 +47,20 @@ trait HasSavedViews
 
     /** Guard so a saved view's columns are restored only once per component load. */
     public bool $savedViewColumnsApplied = false;
+
+    /**
+     * The columns and page size the table opened with on this visit, before anybody touched it.
+     *
+     * Filament remembers both in the session (and a host may keep them longer), so a user who
+     * switched a column on or picked a page size last week opens the list that way today. That is
+     * their plain list, not an arrangement worth saving: {@see hasSavableTableState()} compares
+     * these two slices against this, not against the table's own defaults. Null on a component
+     * whose snapshot predates it, which falls back to those defaults.
+     *
+     * @var array{columns: list<array{name: mixed, toggled: bool, columns?: list<mixed>}>, per_page: int|string|null}|null
+     */
+    #[Locked]
+    public ?array $savedViewOpeningLayout = null;
 
     /** Per-request memo for {@see getOpenSavedView()}; not part of the Livewire snapshot. */
     protected ?SavedView $cachedOpenSavedView = null;
@@ -205,8 +220,9 @@ trait HasSavedViews
 
     /**
      * Whether the table is arranged in a way worth saving: anything that sets it apart from how the
-     * list opens untouched — a filter away from its default, a search, a sort, a grouping, a page
-     * size or columns hidden, shown or moved.
+     * list opens untouched — a filter away from its default, a search, a sort, a grouping, or a page
+     * size or columns hidden, shown or moved since the list opened. A page size or column layout the
+     * user picked on an earlier visit is remembered, so it is how their list opens, not a change.
      *
      * For a host that offers saving only when there is something to save (a "+" that would otherwise
      * capture the plain list). Not used by the toolbar button, which also opens the views
@@ -230,8 +246,13 @@ trait HasSavedViews
             'grouping' => ($group = $this->getTable()->getDefaultGroup()) !== null
                 ? "{$group->getId()}:{$this->getTable()->getDefaultGroupDirection()}"
                 : null,
-            'per_page' => $this->getTable()->getDefaultPaginationPageOption(),
-            'columns' => self::savedViewColumnLayout($this->getDefaultTableColumnState()),
+            // Remembered from an earlier visit, these two are how the list opens untouched: only a
+            // change made since counts (see $savedViewOpeningLayout).
+            'per_page' => $this->savedViewOpeningLayout !== null
+                ? $this->savedViewOpeningLayout['per_page']
+                : $this->getTable()->getDefaultPaginationPageOption(),
+            'columns' => $this->savedViewOpeningLayout['columns']
+                ?? self::savedViewColumnLayout($this->getDefaultTableColumnState()),
         ];
 
         $state['columns'] = self::savedViewColumnLayout(is_array($state['columns'] ?? null) ? $state['columns'] : []);
@@ -478,6 +499,13 @@ trait HasSavedViews
                 session()->put($this->getTableColumnSearchesSessionKey(), $columnSearches);
             }
         }
+
+        // After the open view has had its say: the view is how this visit opened.
+        $this->savedViewOpeningLayout = [
+            'columns' => self::savedViewColumnLayout($this->tableColumns),
+            // @phpstan-ignore method.notFound
+            'per_page' => $this->getTableRecordsPerPage(),
+        ];
     }
 
     /**

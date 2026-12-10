@@ -362,6 +362,38 @@ describe('hasSavableTableState', function (): void {
         'columns moved' => [static fn (SavedViewsListComponent $component) => $component->applyTableColumnManager(array_reverse($component->tableColumns), wasReordered: true)],
     ]);
 
+    it('does not count the page size and columns the list remembered from an earlier visit', function (): void {
+        // An earlier visit: the session keys are the table's, so the table has to exist to name them.
+        $remembered = bootSavedViewsComponent();
+        Session::put($remembered->getTablePerPageSessionKey(), 25);
+        Session::put($remembered->getTableColumnsSessionKey(), [
+            ['type' => 'column', 'name' => 'email', 'label' => 'Email', 'isHidden' => false, 'isToggled' => true, 'isToggleable' => true, 'isToggledHiddenByDefault' => false],
+            ['type' => 'column', 'name' => 'name', 'label' => 'Name', 'isHidden' => false, 'isToggled' => false, 'isToggleable' => true, 'isToggledHiddenByDefault' => false],
+        ]);
+        Session::put($remembered->getHasReorderedTableColumnsSessionKey(), true);
+
+        $component = bootSavedViewsComponent();
+
+        expect($component->getTableRecordsPerPage())->toBe(25)
+            ->and(array_column($component->tableColumns, 'name'))->toBe(['email', 'name'])
+            ->and($component->hasSavableTableState())->toBeFalse();
+    });
+
+    it('counts a change to the remembered page size and columns made on this visit', function (Closure $arrange): void {
+        Session::put(bootSavedViewsComponent()->getTablePerPageSessionKey(), 25);
+
+        $component = bootSavedViewsComponent();
+        $arrange($component);
+
+        expect($component->hasSavableTableState())->toBeTrue();
+    })->with([
+        'back to the default page size' => [static fn (SavedViewsListComponent $component): int => $component->tableRecordsPerPage = 10],
+        'a hidden column' => [static fn (SavedViewsListComponent $component) => $component->applyTableColumnManager([
+            [...$component->tableColumns[0], 'isToggled' => false],
+            $component->tableColumns[1],
+        ])],
+    ]);
+
     it('does not count a filter left at its default', function (): void {
         $component = bootSavedViewsComponent(component: listWithDefaultFilter());
 
