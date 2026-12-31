@@ -7,6 +7,7 @@ namespace Happenv\FilamentSavedViews\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Override;
 use Spatie\EloquentSortable\Sortable;
 use Spatie\EloquentSortable\SortableTrait;
@@ -57,6 +58,25 @@ class SavedView extends Model implements Sortable
         return static::query()
             ->where('user_id', $this->user_id)
             ->where('class', $this->class);
+    }
+
+    /**
+     * Binding by id finds only the signed-in user's own views, like every other lookup in the
+     * package; any other id answers as one that does not exist. A host that shares views between
+     * users overrides this in its own model. Filament resources do not come this way: they use
+     * {@see resolveRouteBindingQuery()} with the resource's own query.
+     *
+     * @param  mixed  $value
+     * @param  string|null  $field
+     * @return Model|null
+     */
+    #[Override]
+    public function resolveRouteBinding($value, $field = null)
+    {
+        $ownViews = $this->newQuery()
+            ->where('user_id', Auth::guard(config('filament-happenv-saved-views.guard'))->id());
+
+        return $this->resolveRouteBindingQuery($ownViews, $value, $field)->first();
     }
 
     #[Override]
