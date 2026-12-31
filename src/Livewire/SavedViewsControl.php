@@ -204,11 +204,16 @@ class SavedViewsControl extends Component implements HasActions, HasForms
                 $this->scopedQuery()->whereKey($this->draftDeleted)->delete();
             }
 
-            foreach ($this->draftLabels as $id => $label) {
+            // One update per view the user has, never one per key: the staged arrays come from the
+            // browser and can name any number of ids.
+            $query = $this->scopedQuery();
+            $ownIds = $query->pluck($query->getModel()->getKeyName())->flip()->all();
+
+            foreach (array_intersect_key($this->draftLabels, $ownIds) as $id => $label) {
                 $this->scopedQuery()->whereKey($id)->update(['label' => $label]);
             }
 
-            foreach ($this->draftVisible as $id => $visible) {
+            foreach (array_intersect_key($this->draftVisible, $ownIds) as $id => $visible) {
                 $this->scopedQuery()->whereKey($id)->update(['submenu_visible' => $visible]);
             }
 
