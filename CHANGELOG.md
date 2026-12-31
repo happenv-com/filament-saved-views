@@ -2,6 +2,23 @@
 
 All notable changes to `filament-saved-views` are documented in this file. Each section is written automatically from the GitHub release notes when a release is published — do not edit it by hand.
 
+## v1.8.5 - 2026-12-31
+
+<!-- Release notes generated using configuration in .github/release.yml at 1.x -->
+### What's Changed
+
+#### Dependencies
+
+* chore(deps): bump the github-actions group across 1 directory with 3 updates by @dependabot[bot] in https://github.com/happenv-com/filament-saved-views/pull/26
+
+#### Other
+
+* fix: reorder only the views the manager lists by @webard in https://github.com/happenv-com/filament-saved-views/pull/29
+* fix: bind a saved view only to its owner by @webard in https://github.com/happenv-com/filament-saved-views/pull/30
+* fix: apply staged changes only to the views the manager lists by @webard in https://github.com/happenv-com/filament-saved-views/pull/31
+
+**Full Changelog**: https://github.com/happenv-com/filament-saved-views/compare/v1.8.4...v1.8.5
+
 ## v1.8.4 - 2026-12-10
 
 <!-- Release notes generated using configuration in .github/release.yml at 1.x -->
