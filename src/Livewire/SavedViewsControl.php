@@ -162,7 +162,7 @@ class SavedViewsControl extends Component implements HasActions, HasForms
             return;
         }
 
-        resolve(SavedView::class)::setNewOrder(array_values($orderedIds), 0);
+        $this->persistOrder($orderedIds);
 
         $this->dispatch('saved-views-updated');
     }
@@ -213,7 +213,7 @@ class SavedViewsControl extends Component implements HasActions, HasForms
             }
 
             if ($this->draftOrder !== null) {
-                resolve(SavedView::class)::setNewOrder(array_values($this->draftOrder), 0);
+                $this->persistOrder($this->draftOrder);
             }
         });
 
@@ -307,6 +307,29 @@ class SavedViewsControl extends Component implements HasActions, HasForms
         return resolve(SavedView::class)::query()
             ->where('user_id', Auth::guard(config('filament-happenv-saved-views.guard'))->id())
             ->where('class', $this->resourceClass);
+    }
+
+    /**
+     * Write the order of the views this control lists.
+     *
+     * The ids come from the browser and `setNewOrder()` updates whatever row it is given, so
+     * anything that is not one of the user's own views of this resource is left out.
+     *
+     * @param  array<int, string|int>  $orderedIds
+     */
+    private function persistOrder(array $orderedIds): void
+    {
+        $query = $this->scopedQuery();
+        $ownIds = $query->pluck($query->getModel()->getKeyName())->map(strval(...));
+
+        $ids = collect($orderedIds)
+            ->map(strval(...))
+            ->unique()
+            ->intersect($ownIds)
+            ->values()
+            ->all();
+
+        resolve(SavedView::class)::setNewOrder($ids, 0);
     }
 
     /**
