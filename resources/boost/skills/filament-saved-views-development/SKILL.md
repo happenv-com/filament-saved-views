@@ -146,6 +146,7 @@ use Happenv\FilamentSavedViews\Models\SavedView;
 $this->app->bind(SavedView::class, \App\Models\SavedView::class);   // a subclass of SavedView
 ```
 
+- Binding a `SavedView` by id (a route parameter, an argument of a public Livewire method) finds only the signed-in user's own views. A host that shares views between users overrides `resolveRouteBinding()` in its model.
 - The subclass must stay a `SavedView` (it uses `spatie/eloquent-sortable` on `sort_order`, scoped by `user_id` + `class`).
 - **UUID / ULID user ids:** the published migration uses `foreignId('user_id')` (bigint). Change it to `foreignUuid` / `foreignUlid` before migrating. For UUID view ids use `uuid('id')->primary()` in the migration and `HasUuids` on the subclass.
 - **Multi-tenancy:** views are *not* separated per tenant. A user with several tenants sees the same views in all of them. To separate them, add a tenant column, a global scope on the subclass that filters by it and a `creating` hook that fills it.
